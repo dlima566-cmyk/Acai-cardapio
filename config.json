@@ -5,14 +5,14 @@
       "id": "acai-tradicional",
       "name": "Açaí tradicional",
       "tag": "AÇAÍ",
-      "paused": true
+      "paused": false
     },
     {
       "desc": "Batido com banana, docinho natural",
       "id": "acai-banana",
       "name": "Açaí com banana",
       "tag": "AÇAÍ",
-      "paused": true
+      "paused": false
     },
     {
       "desc": "Azedinho na medida, bem cremoso",
