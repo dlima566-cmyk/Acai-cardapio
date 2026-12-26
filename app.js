@@ -41,6 +41,18 @@ function deliveryFeeFor(cfg, subtotal, mode) {
   if (mode === "pickup" || subtotal <= 0) return 0;
   return subtotal >= cfg.freeDeliveryAbove ? 0 : cfg.deliveryFee;
 }
+/* Pagamento em dinheiro: informa se precisa de troco e pra quanto. */
+function paymentLabel(info) {
+  if (!info.payment) return "";
+  if (info.payment !== "Dinheiro") return info.payment;
+  if (!info.changeNeeded) return "Dinheiro (sem troco)";
+  const v = Number(info.changeFor);
+  return v > 0 ? "Dinheiro (troco para " + money(v) + ")" : "Dinheiro (precisa de troco)";
+}
+function parseChangeFor(raw) {
+  const v = parseFloat(String(raw == null ? "" : raw).replace(/[^\d.,]/g, "").replace(",", "."));
+  return isNaN(v) ? null : v;
+}
 function orderMessage(cfg, cart, info) {
   const sub = cartSubtotal(cart);
   const fee = deliveryFeeFor(cfg, sub, info.mode);
@@ -54,7 +66,7 @@ function orderMessage(cfg, cart, info) {
   lines.push("Total: " + money(sub + fee), "");
   if (info.name) lines.push("Nome: " + info.name);
   if (info.mode !== "pickup" && info.address) lines.push("Endereço: " + info.address);
-  if (info.payment) lines.push("Pagamento: " + info.payment);
+  if (info.payment) lines.push("Pagamento: " + paymentLabel(info));
   if (info.note) lines.push("Obs.: " + info.note);
   return lines.join("\n");
 }
@@ -63,7 +75,7 @@ function whatsUrl(cfg, cart, info) {
   return "https://wa.me/" + num + "?text=" + encodeURIComponent(orderMessage(cfg, cart, info));
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { money, cupBasePrice, tierLabel, cartSubtotal, deliveryFeeFor, orderMessage, whatsUrl, DEFAULT_CONFIG, REPO };
+  module.exports = { money, cupBasePrice, tierLabel, cartSubtotal, deliveryFeeFor, paymentLabel, parseChangeFor, orderMessage, whatsUrl, DEFAULT_CONFIG, REPO };
 }
 
 /* ---------- app no navegador ---------- */
@@ -167,8 +179,31 @@ if (typeof document !== "undefined") {
   }
 
   function info() {
+    const payment = $("custPayment").value;
+    const cash = payment === "Dinheiro";
     return { name: $("custName").value.trim(), address: $("custAddress").value.trim(),
-      payment: $("custPayment").value, note: $("custNote").value.trim(), mode };
+      payment, note: $("custNote").value.trim(), mode,
+      changeNeeded: cash && $("custChangeNeeded").value === "sim",
+      changeFor: cash ? parseChangeFor($("custChangeFor").value) : null };
+  }
+
+  /* Mostra "Precisa de troco?" só no dinheiro; avisa (sem travar) se o valor não cobre o total. */
+  function updateChangeUI() {
+    const cash = $("custPayment").value === "Dinheiro";
+    const needed = cash && $("custChangeNeeded").value === "sim";
+    $("changeWrap").classList.toggle("hidden", !cash);
+    $("changeForWrap").classList.toggle("hidden", !needed);
+    const hint = $("changeHint");
+    const sub = cartSubtotal(cart);
+    const total = sub + deliveryFeeFor(cfg, sub, mode);
+    const v = parseChangeFor($("custChangeFor").value);
+    let msg = "";
+    if (needed && v != null && total > 0 && v < total)
+      msg = "⚠️ Esse valor é menor que o total do pedido (" + money(total) + "). Confira o valor do troco, tá?";
+    else if (needed && v != null && total > 0 && v > total)
+      msg = "Troco de " + money(v - total) + " pra você. 👍";
+    hint.textContent = msg;
+    hint.classList.toggle("hidden", !msg);
   }
 
   function renderCart() {
@@ -200,6 +235,7 @@ if (typeof document !== "undefined") {
     $("addressWrap").classList.toggle("hidden", mode === "pickup");
     $("modeDelivery").classList.toggle("active", mode === "delivery");
     $("modePickup").classList.toggle("active", mode === "pickup");
+    updateChangeUI();
   }
 
   /* ---------- pedido salvo no aparelho do cliente ---------- */
@@ -227,6 +263,8 @@ if (typeof document !== "undefined") {
       $("custName").value = inf.name || ""; $("custAddress").value = inf.address || "";
       $("custNote").value = inf.note || "";
       if (inf.payment) $("custPayment").value = inf.payment;
+      $("custChangeNeeded").value = inf.changeNeeded ? "sim" : "nao";
+      $("custChangeFor").value = inf.changeFor != null ? String(inf.changeFor).replace(".", ",") : "";
       mode = inf.mode === "pickup" ? "pickup" : "delivery";
       renderCart(); openCart();
       toast("Pedido carregado! É só confirmar 🍧");
@@ -354,6 +392,9 @@ if (typeof document !== "undefined") {
     $("cartOverlay").addEventListener("click", e => { if (e.target === $("cartOverlay")) closeCart(); });
     $("modeDelivery").onclick = () => { mode = "delivery"; renderCart(); };
     $("modePickup").onclick = () => { mode = "pickup"; renderCart(); };
+    $("custPayment").onchange = renderCart;
+    $("custChangeNeeded").onchange = renderCart;
+    $("custChangeFor").oninput = updateChangeUI;
     $("saveOrderBtn").onclick = () => { saveLastOrder(); renderSaved(); toast("Pedido salvo neste aparelho 💾"); };
     $("whatsBtn").onclick = () => {
       if (!cart.length) return;

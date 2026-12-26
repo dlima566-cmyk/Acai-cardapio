@@ -90,6 +90,8 @@ footer{text-align:center;color:var(--muted);padding:26px 16px 10px}
 .qty{display:flex;align-items:center;gap:8px}
 .qty button{width:32px;height:32px;border-radius:50%;border:0;background:var(--card2);color:var(--text);font-size:1.05rem;cursor:pointer}
 .checkout{display:flex;flex-direction:column;gap:12px;margin:16px 0}
+#changeWrap{display:flex;flex-direction:column;gap:12px}
+#changeHint{margin:0;color:#ffd166}
 .checkout label,.sheet>div label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.95rem}
 input,select{background:var(--card);border:1px solid rgba(255,255,255,.18);border-radius:12px;color:var(--text);padding:13px;font:inherit;width:100%}
 input:focus,select:focus{outline:2px solid var(--purple)}

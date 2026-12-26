@@ -7,7 +7,7 @@
 <meta name="description" content="Monte seu copo de açaí e cremes do seu jeito e peça pelo WhatsApp.">
 <meta name="theme-color" content="#2a0a3d">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍧</text></svg>">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <header class="hero">
@@ -107,6 +107,18 @@
           <option>Pix</option><option>Cartão na entrega</option><option>Dinheiro</option>
         </select>
       </label>
+      <div id="changeWrap" class="hidden">
+        <label>Precisa de troco?
+          <select id="custChangeNeeded">
+            <option value="nao">Não, sem troco</option>
+            <option value="sim">Sim, preciso de troco</option>
+          </select>
+        </label>
+        <label id="changeForWrap" class="hidden">Troco para quanto? (R$)
+          <input id="custChangeFor" type="text" inputmode="decimal" placeholder="Ex.: 50">
+        </label>
+        <p id="changeHint" class="hint hidden"></p>
+      </div>
       <label>Observação <input id="custNote" type="text" placeholder="Ex.: sem granola, por favor"></label>
     </div>
     <div id="cartTotals" class="totals"></div>
@@ -153,7 +165,7 @@
 
 <div id="toast" class="toast hidden" role="status"></div>
 
-<script src="images.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="images.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
