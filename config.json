@@ -5,14 +5,14 @@
       "id": "acai-tradicional",
       "name": "Açaí tradicional",
       "tag": "AÇAÍ",
-      "paused": false
+      "paused": true
     },
     {
       "desc": "Batido com banana, docinho natural",
       "id": "acai-banana",
       "name": "Açaí com banana",
       "tag": "AÇAÍ",
-      "paused": false
+      "paused": true
     },
     {
       "desc": "Azedinho na medida, bem cremoso",
@@ -91,30 +91,30 @@
       "paused": false
     }
   ],
-  "deliveryFee": 5.0,
+  "deliveryFee": 5,
   "extras": [
     {
       "id": "nutella",
       "name": "Nutella",
-      "price": 6.0,
+      "price": 6,
       "paused": false
     },
     {
       "id": "leite-condensado",
       "name": "Leite condensado",
-      "price": 3.0,
+      "price": 3,
       "paused": false
     },
     {
       "id": "creme-ninho-extra",
       "name": "Creme de ninho extra",
-      "price": 5.0,
+      "price": 5,
       "paused": false
     },
     {
       "id": "morango-extra",
       "name": "Morango extra",
-      "price": 4.0,
+      "price": 4,
       "paused": false
     },
     {
@@ -126,11 +126,11 @@
     {
       "id": "castanha",
       "name": "Castanha",
-      "price": 5.0,
+      "price": 5,
       "paused": false
     }
   ],
-  "freeDeliveryAbove": 50.0,
+  "freeDeliveryAbove": 50,
   "freeToppings": [
     {
       "id": "granola",
@@ -176,27 +176,28 @@
   "hours": "Todos os dias, das 14h às 22h",
   "neighborhoods": [
     {
-      "fee": 3.0,
+      "fee": 3,
       "id": "centro-exemplo",
       "name": "Centro (exemplo)"
     },
     {
-      "fee": 5.0,
+      "fee": 5,
       "id": "bairro-a-exemplo",
       "name": "Bairro A (exemplo)"
     },
     {
-      "fee": 7.0,
+      "fee": 7,
       "id": "bairro-b-exemplo",
       "name": "Bairro B (exemplo)"
     },
     {
-      "fee": 10.0,
+      "fee": 10,
       "id": "bairro-c-exemplo",
       "name": "Bairro C (exemplo)"
     }
   ],
   "openingHours": {
+    "open": "14:00",
     "close": "22:00",
     "days": [
       0,
@@ -206,8 +207,7 @@
       4,
       5,
       6
-    ],
-    "open": "14:00"
+    ]
   },
   "sizes": [
     {
