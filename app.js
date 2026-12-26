@@ -43,13 +43,16 @@ function tierLabel(baseCount) {
   if (baseCount === 4) return "4 bases";
   return "5 ou mais bases / todas";
 }
-/* Base pausada pelo dono = esgotada pro cliente (não selecionável). */
-function isBasePaused(b) { return !!(b && b.paused); }
-function availableBases(cfg) { return (cfg.bases || []).filter(b => !isBasePaused(b)); }
-function pausedBaseNamesIn(cfg, ids) {
+/* Item pausado pelo dono = esgotado pro cliente (não selecionável/adicionável).
+   Vale pra tudo que depende de estoque: bases, acompanhamentos, adicionais e cremes. */
+function isPaused(item) { return !!(item && item.paused); }
+function isBasePaused(b) { return isPaused(b); }
+function availableBases(cfg) { return (cfg.bases || []).filter(b => !isPaused(b)); }
+function pausedNamesIn(list, ids) {
   const set = new Set(ids || []);
-  return (cfg.bases || []).filter(b => set.has(b.id) && isBasePaused(b)).map(b => b.name);
+  return (list || []).filter(x => set.has(x.id) && isPaused(x)).map(x => x.name);
 }
+function pausedBaseNamesIn(cfg, ids) { return pausedNamesIn(cfg.bases, ids); }
 function cartSubtotal(cart) { return cart.reduce((s, i) => s + i.price * i.qty, 0); }
 function neighborhoodOf(cfg, id) {
   return (cfg.neighborhoods || []).find(n => n.id === id) || null;
@@ -130,7 +133,7 @@ function whatsUrl(cfg, cart, info) {
   return "https://wa.me/" + num + "?text=" + encodeURIComponent(orderMessage(cfg, cart, info));
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { money, isBasePaused, availableBases, pausedBaseNamesIn, cupBasePrice, tierLabel, cartSubtotal, deliveryFeeFor, neighborhoodOf, parseHHMM, fmtHour, storeStatus, paymentLabel, parseChangeFor, orderMessage, whatsUrl, DEFAULT_CONFIG, REPO };
+  module.exports = { money, isPaused, isBasePaused, availableBases, pausedNamesIn, pausedBaseNamesIn, cupBasePrice, tierLabel, cartSubtotal, deliveryFeeFor, neighborhoodOf, parseHHMM, fmtHour, storeStatus, paymentLabel, parseChangeFor, orderMessage, whatsUrl, DEFAULT_CONFIG, REPO };
 }
 
 /* ---------- app no navegador ---------- */
@@ -150,13 +153,15 @@ if (typeof document !== "undefined") {
   const size = () => cfg.sizes.find(s => s.id === sel.sizeId) || cfg.sizes[0];
   const names = (list, set) => list.filter(x => set.has(x.id)).map(x => x.name);
   function cupPrice() {
-    const extrasTotal = cfg.extras.filter(e => sel.extras.has(e.id)).reduce((s, e) => s + e.price, 0);
+    const extrasTotal = cfg.extras.filter(e => sel.extras.has(e.id) && !isPaused(e)).reduce((s, e) => s + e.price, 0);
     return cupBasePrice(size(), sel.bases.size) + extrasTotal;
   }
 
   function render() {
-    // base que o dono pausou sai da seleção atual (não conta no preço)
-    cfg.bases.forEach(b => { if (isBasePaused(b)) sel.bases.delete(b.id); });
+    // item que o dono pausou sai da seleção atual (não conta no preço)
+    cfg.bases.forEach(b => { if (isPaused(b)) sel.bases.delete(b.id); });
+    cfg.freeToppings.forEach(x => { if (isPaused(x)) sel.free.delete(x.id); });
+    cfg.extras.forEach(x => { if (isPaused(x)) sel.extras.delete(x.id); });
     document.title = cfg.storeName + " — Cardápio";
     $("storeName").textContent = cfg.storeName;
     $("footerStore").textContent = cfg.storeName;
@@ -203,17 +208,26 @@ if (typeof document !== "undefined") {
     allBtn.textContent = avail.length && sel.bases.size === avail.length ? "✨ Limpar bases" : "✨ Quero todas as bases" + (avail.length < cfg.bases.length ? " disponíveis" : "");
 
     $("freeToppings").innerHTML = cfg.freeToppings.map(t => {
+      if (isPaused(t))
+        return '<button type="button" class="chip paused" data-free="' + esc(t.id) + '" disabled aria-disabled="true">' + esc(t.name) + '<span class="soldout">Esgotado hoje</span></button>';
       const on = sel.free.has(t.id);
       return '<button type="button" class="chip' + (on ? " active" : "") + '" data-free="' + esc(t.id) + '" ' + (!on && sel.free.size >= 3 ? "disabled" : "") + ">" + esc(t.name) + "</button>";
     }).join("");
     document.querySelectorAll("[data-free]").forEach(b => b.onclick = () => {
+      const item = cfg.freeToppings.find(x => x.id === b.dataset.free);
+      if (!item || isPaused(item)) return;
       sel.free.has(b.dataset.free) ? sel.free.delete(b.dataset.free) : sel.free.add(b.dataset.free);
       render();
     });
 
-    $("extras").innerHTML = cfg.extras.map(e =>
-      '<button type="button" class="pick' + (sel.extras.has(e.id) ? " active" : "") + '" data-extra="' + esc(e.id) + '" aria-pressed="' + sel.extras.has(e.id) + '"><span class="dot">' + (sel.extras.has(e.id) ? "✓" : "") + '</span><span class="grow"><span class="name">' + esc(e.name) + '</span></span><span class="price">+ ' + money(e.price) + "</span></button>").join("");
+    $("extras").innerHTML = cfg.extras.map(e => {
+      if (isPaused(e))
+        return '<button type="button" class="pick paused" data-extra="' + esc(e.id) + '" disabled aria-disabled="true"><span class="dot">✕</span><span class="grow"><span class="name">' + esc(e.name) + '<span class="soldout">Esgotado hoje</span></span><br><span class="desc">Indisponível no momento — volta logo!</span></span><span class="price">+ ' + money(e.price) + "</span></button>";
+      return '<button type="button" class="pick' + (sel.extras.has(e.id) ? " active" : "") + '" data-extra="' + esc(e.id) + '" aria-pressed="' + sel.extras.has(e.id) + '"><span class="dot">' + (sel.extras.has(e.id) ? "✓" : "") + '</span><span class="grow"><span class="name">' + esc(e.name) + '</span></span><span class="price">+ ' + money(e.price) + "</span></button>";
+    }).join("");
     document.querySelectorAll("[data-extra]").forEach(b => b.onclick = () => {
+      const item = cfg.extras.find(x => x.id === b.dataset.extra);
+      if (!item || isPaused(item)) return;
       sel.extras.has(b.dataset.extra) ? sel.extras.delete(b.dataset.extra) : sel.extras.add(b.dataset.extra);
       render();
     });
@@ -227,14 +241,19 @@ if (typeof document !== "undefined") {
     $("cupPrice").textContent = money(cupPrice());
     $("addCupBtn").disabled = n === 0;
 
-    const card = (item, kind) =>
-      '<article class="item-card">' + ((window.MENU_IMAGES || {})[item.id] ? '<img class="item-img" loading="lazy" alt="' + esc(item.name) + '" src="' + window.MENU_IMAGES[item.id] + '">' : '<div class="item-emoji">' + esc(item.emoji || "🍧") + "</div>") + "<h3>" + esc(item.name) + "</h3><p>" + esc(item.desc || "") +
-      '</p><div class="item-foot"><span class="item-price">' + money(item.price) + '</span><button type="button" class="add-btn" data-add="' + kind + ":" + esc(item.id) + '">Adicionar</button></div></article>';
+    const card = (item, kind) => {
+      const paused = isPaused(item);
+      return '<article class="item-card' + (paused ? " paused" : "") + '">' + ((window.MENU_IMAGES || {})[item.id] ? '<img class="item-img" loading="lazy" alt="' + esc(item.name) + '" src="' + window.MENU_IMAGES[item.id] + '">' : '<div class="item-emoji">' + esc(item.emoji || "🍧") + "</div>") +
+        "<h3>" + esc(item.name) + (paused ? '<span class="soldout">Esgotado hoje</span>' : "") + "</h3><p>" + esc(paused ? "Indisponível no momento — volta logo!" : (item.desc || "")) +
+        '</p><div class="item-foot"><span class="item-price">' + money(item.price) + '</span><button type="button" class="add-btn" data-add="' + kind + ":" + esc(item.id) + '"' + (paused ? ' disabled aria-disabled="true"' : "") + ">" + (paused ? "Esgotado hoje" : "Adicionar") + "</button></div></article>";
+    };
     $("cremes").innerHTML = cfg.cremes.map(i => card(i, "cremes")).join("");
     document.querySelectorAll("[data-add]").forEach(b => b.onclick = () => {
       const [kind, id] = b.dataset.add.split(":");
       const item = cfg[kind].find(x => x.id === id);
-      if (item) addToCart({ title: item.name, desc: item.desc || "", price: item.price });
+      if (!item) return;
+      if (isPaused(item)) { toast("⚠️ " + item.name + " esgotou hoje."); return; }
+      addToCart({ title: item.name, desc: item.desc || "", price: item.price, itemRef: { kind, id: item.id } });
     });
 
     renderCart();
@@ -351,15 +370,22 @@ if (typeof document !== "undefined") {
       cart = [];
       saved.cart.forEach(orig => {
         const i = Object.assign({}, orig);
-        if (i.monte && Array.isArray(i.monte.baseIds)) {
-          const gone = pausedBaseNamesIn(cfg, i.monte.baseIds);
+        if (i.itemRef && cfg[i.itemRef.kind]) {
+          const ref = cfg[i.itemRef.kind].find(x => x.id === i.itemRef.id);
+          if (!ref || isPaused(ref)) { removedPaused.push(ref ? ref.name : i.title); return; }
+          i.title = ref.name; i.desc = ref.desc || ""; i.price = ref.price;
+          i.key = i.title + "|" + i.desc + "|" + i.price;
+        } else if (i.monte && Array.isArray(i.monte.baseIds)) {
+          const gone = pausedBaseNamesIn(cfg, i.monte.baseIds)
+            .concat(pausedNamesIn(cfg.freeToppings, i.monte.freeIds))
+            .concat(pausedNamesIn(cfg.extras, i.monte.extraIds));
           if (gone.length) {
             removedPaused.push.apply(removedPaused, gone);
-            const keptIds = i.monte.baseIds.filter(id => { const b = cfg.bases.find(x => x.id === id); return b && !isBasePaused(b); });
+            const keptIds = i.monte.baseIds.filter(id => { const b = cfg.bases.find(x => x.id === id); return b && !isPaused(b); });
             if (!keptIds.length) return; // sem base disponível: item sai do pedido
             const sz = cfg.sizes.find(x => x.id === i.monte.sizeId) || size();
-            const freeIds = (i.monte.freeIds || []).filter(id => cfg.freeToppings.some(x => x.id === id));
-            const extraIds = (i.monte.extraIds || []).filter(id => cfg.extras.some(x => x.id === id));
+            const freeIds = (i.monte.freeIds || []).filter(id => cfg.freeToppings.some(x => x.id === id && !isPaused(x)));
+            const extraIds = (i.monte.extraIds || []).filter(id => cfg.extras.some(x => x.id === id && !isPaused(x)));
             const extrasTotal = cfg.extras.filter(e => extraIds.includes(e.id)).reduce((sum, e) => sum + e.price, 0);
             i.monte = { sizeId: sz.id, baseIds: keptIds, freeIds, extraIds };
             i.title = "Açaí " + sz.label + " (" + tierLabel(keptIds.length).toLowerCase() + ")";
@@ -369,14 +395,18 @@ if (typeof document !== "undefined") {
             i.price = cupBasePrice(sz, keptIds.length) + extrasTotal;
             i.key = i.title + "|" + i.desc + "|" + i.price;
           }
-        } else if (i.desc) {
-          // pedido salvo antigo (sem estrutura): tira o nome da base esgotada da descrição
-          cfg.bases.forEach(b => {
-            if (isBasePaused(b) && i.desc.includes(b.name)) {
-              removedPaused.push(b.name);
-              i.desc = i.desc.split(b.name).join("").replace(/\s*\+\s*\+/g, " + ").replace(/^\s*\+\s*/, "").replace(/\s*\+\s*$/, "").trim();
-            }
-          });
+        } else {
+          // pedido salvo antigo (sem estrutura): creme esgotado sai; nome esgotado sai da descrição
+          const cremeGone = (cfg.cremes || []).find(c => isPaused(c) && i.title === c.name);
+          if (cremeGone) { removedPaused.push(cremeGone.name); return; }
+          if (i.desc) {
+            [].concat(cfg.bases, cfg.freeToppings, cfg.extras).forEach(b => {
+              if (isPaused(b) && i.desc.includes(b.name)) {
+                removedPaused.push(b.name);
+                i.desc = i.desc.split(b.name).join("").replace(/\s*\+\s*\+/g, " + ").replace(/^\s*\+\s*/, "").replace(/\s*\+\s*$/, "").replace(/,\s*,/g, ",").replace(/:\s*(·|$)/g, "$1").trim();
+              }
+            });
+          }
         }
         cart.push(i);
       });
@@ -431,10 +461,16 @@ if (typeof document !== "undefined") {
   function textField(label, path, value) {
     return '<div class="owner-row single"><label>' + esc(label) + '<input type="text" data-path="' + path + '" value="' + esc(value) + '"></label></div>';
   }
+  const pauseBtn = (listName, i, item) =>
+    '<button type="button" class="pause-btn' + (isPaused(item) ? " paused" : "") + '" data-pause="' + listName + ":" + i + '">' +
+    (isPaused(item) ? "▶️ Despausar" : "⏸️ Pausar") + "</button>";
+  const pauseHint = '<p class="hint">Acabou algum? Toque em <strong>Pausar</strong> que ele aparece como "Esgotado hoje" pro cliente. Quando voltar, toque em <strong>Despausar</strong>. Não esqueça de salvar no final.</p>';
   function namePriceRows(title, listName, items) {
-    return "<div><h3>" + esc(title) + '</h3><div class="owner-grid">' + items.map((it, i) =>
-      '<div class="owner-row"><label>Nome<input type="text" data-path="' + listName + "." + i + '.name" value="' + esc(it.name) + '"></label>' +
-      '<label>Preço (R$)<input type="number" min="0" step="0.10" data-path="' + listName + "." + i + '.price" value="' + it.price + '"></label></div>').join("") + "</div></div>";
+    return "<div><h3>" + esc(title) + "</h3>" + pauseHint + '<div class="owner-grid">' + items.map((it, i) =>
+      '<div class="owner-row"><label>Nome' + (isPaused(it) ? ' — <strong>pausado (esgotado)</strong>' : " — disponível") +
+      '<input type="text" data-path="' + listName + "." + i + '.name" value="' + esc(it.name) + '"></label>' +
+      '<label>Preço (R$)<input type="number" min="0" step="0.10" data-path="' + listName + "." + i + '.price" value="' + it.price + '"></label>' +
+      pauseBtn(listName, i, it) + "</div>").join("") + "</div></div>";
   }
   function renderOwnerPanel() {
     const d = owner.draft;
@@ -466,25 +502,28 @@ if (typeof document !== "undefined") {
           '<div class="owner-row"><label>4 bases (R$)<input type="number" min="0" step="0.10" data-path="sizes.' + i + '.four" value="' + s.four + '"></label>' +
           '<label>5+/todas (R$)<input type="number" min="0" step="0.10" data-path="sizes.' + i + '.all" value="' + s.all + '"></label></div>').join("") +
       "</div></div>" +
-      "<div><h3>Bases (açaí e cremes do monte o seu)</h3>" +
-        '<p class="hint">Acabou alguma? Toque em <strong>Pausar</strong> que ela aparece como "Esgotado hoje" pro cliente. Quando voltar, toque em <strong>Despausar</strong>. Não esqueça de salvar no final.</p><div class="owner-grid">' +
+      "<div><h3>Bases (açaí e cremes do monte o seu)</h3>" + pauseHint + '<div class="owner-grid">' +
         d.bases.map((b, i) =>
-          '<div class="owner-row"><label>Base ' + (i + 1) + (isBasePaused(b) ? ' — <strong>pausada (esgotada)</strong>' : " — disponível") +
+          '<div class="owner-row"><label>Base ' + (i + 1) + (isPaused(b) ? ' — <strong>pausada (esgotada)</strong>' : " — disponível") +
           '<input type="text" data-path="bases.' + i + '.name" value="' + esc(b.name) + '"></label>' +
-          '<button type="button" class="pause-btn' + (isBasePaused(b) ? " paused" : "") + '" data-pause-base="' + i + '">' + (isBasePaused(b) ? "▶️ Despausar" : "⏸️ Pausar") + "</button></div>").join("") + "</div></div>" +
-      "<div><h3>Acompanhamentos grátis</h3><div class=\"owner-grid\">" +
-        d.freeToppings.map((t, i) => textField("Acompanhamento " + (i + 1), "freeToppings." + i + ".name", t.name)).join("") + "</div></div>" +
+          pauseBtn("bases", i, b) + "</div>").join("") + "</div></div>" +
+      "<div><h3>Acompanhamentos grátis</h3>" + pauseHint + '<div class="owner-grid">' +
+        d.freeToppings.map((t, i) =>
+          '<div class="owner-row"><label>Acompanhamento ' + (i + 1) + (isPaused(t) ? ' — <strong>pausado (esgotado)</strong>' : " — disponível") +
+          '<input type="text" data-path="freeToppings.' + i + '.name" value="' + esc(t.name) + '"></label>' +
+          pauseBtn("freeToppings", i, t) + "</div>").join("") + "</div></div>" +
       namePriceRows("Adicionais pagos", "extras", d.extras) +
       namePriceRows("Cremes da casa", "cremes", d.cremes);
     bindPauseButtons();
   }
   function bindPauseButtons() {
-    document.querySelectorAll("#ownerFields [data-pause-base]").forEach(btn => btn.onclick = () => {
+    document.querySelectorAll("#ownerFields [data-pause]").forEach(btn => btn.onclick = () => {
       owner.draft = collectDraft(); // preserva nomes/preços já digitados
-      const b = owner.draft.bases[+btn.dataset.pauseBase];
-      b.paused = !b.paused;
+      const [listName, idx] = btn.dataset.pause.split(":");
+      const item = owner.draft[listName][+idx];
+      item.paused = !item.paused;
       renderOwnerPanel();
-      toast(b.paused ? "⏸️ " + b.name + " pausada. Salve pra valer pro cliente." : "▶️ " + b.name + " disponível de novo. Salve pra valer pro cliente.");
+      toast(item.paused ? "⏸️ " + item.name + " pausado. Salve pra valer pro cliente." : "▶️ " + item.name + " disponível de novo. Salve pra valer pro cliente.");
     });
   }
   function collectDraft() {
@@ -501,7 +540,7 @@ if (typeof document !== "undefined") {
       d.openingHours = d.openingHours || {};
       d.openingHours.days = Array.from(dayBoxes).filter(b => b.checked).map(b => +b.dataset.day);
     }
-    (d.bases || []).forEach(b => { b.paused = !!b.paused; });
+    ["bases", "freeToppings", "extras", "cremes"].forEach(k => (d[k] || []).forEach(x => { x.paused = !!x.paused; }));
     d.whatsapp = String(d.whatsapp || "").replace(/\D/g, "");
     return d;
   }

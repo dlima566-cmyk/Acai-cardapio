@@ -63,28 +63,32 @@
       "emoji": "🍋",
       "id": "copo-cupuacu",
       "name": "Creme de cupuaçu",
-      "price": 16.9
+      "price": 16.9,
+      "paused": false
     },
     {
       "desc": "400 ml de creme de ninho, morango e leite condensado",
       "emoji": "🍓",
       "id": "copo-ninho-morango",
       "name": "Creme de ninho com morango",
-      "price": 18.9
+      "price": 18.9,
+      "paused": false
     },
     {
       "desc": "400 ml de creme de maracujá com coco ralado",
       "emoji": "🥭",
       "id": "copo-maracuja",
       "name": "Creme de maracujá",
-      "price": 16.9
+      "price": 16.9,
+      "paused": false
     },
     {
       "desc": "400 ml de creme de paçoca com amendoim e leite em pó",
       "emoji": "🥜",
       "id": "copo-pacoca",
       "name": "Creme de paçoca",
-      "price": 17.9
+      "price": 17.9,
+      "paused": false
     }
   ],
   "deliveryFee": 5.0,
@@ -92,67 +96,81 @@
     {
       "id": "nutella",
       "name": "Nutella",
-      "price": 6.0
+      "price": 6.0,
+      "paused": false
     },
     {
       "id": "leite-condensado",
       "name": "Leite condensado",
-      "price": 3.0
+      "price": 3.0,
+      "paused": false
     },
     {
       "id": "creme-ninho-extra",
       "name": "Creme de ninho extra",
-      "price": 5.0
+      "price": 5.0,
+      "paused": false
     },
     {
       "id": "morango-extra",
       "name": "Morango extra",
-      "price": 4.0
+      "price": 4.0,
+      "paused": false
     },
     {
       "id": "biscoito",
       "name": "Biscoito triturado",
-      "price": 3.5
+      "price": 3.5,
+      "paused": false
     },
     {
       "id": "castanha",
       "name": "Castanha",
-      "price": 5.0
+      "price": 5.0,
+      "paused": false
     }
   ],
   "freeDeliveryAbove": 50.0,
   "freeToppings": [
     {
       "id": "granola",
-      "name": "Granola"
+      "name": "Granola",
+      "paused": false
     },
     {
       "id": "banana",
-      "name": "Banana"
+      "name": "Banana",
+      "paused": false
     },
     {
       "id": "morango-fruta",
-      "name": "Morango"
+      "name": "Morango",
+      "paused": false
     },
     {
       "id": "leite-em-po",
-      "name": "Leite em pó"
+      "name": "Leite em pó",
+      "paused": false
     },
     {
       "id": "pacoca",
-      "name": "Paçoca"
+      "name": "Paçoca",
+      "paused": false
     },
     {
       "id": "amendoim",
-      "name": "Amendoim"
+      "name": "Amendoim",
+      "paused": false
     },
     {
       "id": "coco-ralado",
-      "name": "Coco ralado"
+      "name": "Coco ralado",
+      "paused": false
     },
     {
       "id": "aveia",
-      "name": "Aveia"
+      "name": "Aveia",
+      "paused": false
     }
   ],
   "hours": "Todos os dias, das 14h às 22h",
