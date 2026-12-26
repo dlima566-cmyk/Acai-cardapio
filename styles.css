@@ -116,3 +116,13 @@ details ol{margin:10px 0 4px 20px;display:flex;flex-direction:column;gap:7px;col
 .owner-row{display:grid;grid-template-columns:1fr 110px;gap:8px;align-items:end}
 .owner-row.single{grid-template-columns:1fr}
 .owner-row label{font-size:.85rem;color:var(--muted)}
+
+.status-badge{display:inline-block;margin-top:12px;padding:8px 16px;border-radius:999px;font-weight:800;font-size:.95rem;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3)}
+.status-badge.open{background:rgba(37,211,102,.22);border-color:#25d366;color:#b9ffd2}
+.status-badge.closed{background:rgba(255,77,94,.2);border-color:#ff4d5e;color:#ffc9d1}
+.closed-notice{background:rgba(255,77,94,.16);border:1px solid #ff4d5e;color:#ffd7dc;border-radius:14px;padding:13px 15px;font-weight:700;margin-bottom:12px}
+.share-btn{margin-top:14px}
+.btn-whats:disabled,.btn-ghost:disabled{opacity:.45;cursor:not-allowed}
+.owner-days{display:flex;flex-wrap:wrap;gap:8px}
+.owner-days label{flex-direction:row!important;align-items:center;background:var(--card);border-radius:999px;padding:8px 13px}
+.owner-days input{width:auto}

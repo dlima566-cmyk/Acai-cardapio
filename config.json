@@ -79,27 +79,27 @@
       "price": 17.9
     }
   ],
-  "deliveryFee": 5,
+  "deliveryFee": 5.0,
   "extras": [
     {
       "id": "nutella",
       "name": "Nutella",
-      "price": 6
+      "price": 6.0
     },
     {
       "id": "leite-condensado",
       "name": "Leite condensado",
-      "price": 3
+      "price": 3.0
     },
     {
       "id": "creme-ninho-extra",
       "name": "Creme de ninho extra",
-      "price": 5
+      "price": 5.0
     },
     {
       "id": "morango-extra",
       "name": "Morango extra",
-      "price": 4
+      "price": 4.0
     },
     {
       "id": "biscoito",
@@ -109,10 +109,10 @@
     {
       "id": "castanha",
       "name": "Castanha",
-      "price": 5
+      "price": 5.0
     }
   ],
-  "freeDeliveryAbove": 50,
+  "freeDeliveryAbove": 50.0,
   "freeToppings": [
     {
       "id": "granola",
@@ -148,6 +148,41 @@
     }
   ],
   "hours": "Todos os dias, das 14h às 22h",
+  "neighborhoods": [
+    {
+      "fee": 3.0,
+      "id": "centro-exemplo",
+      "name": "Centro (exemplo)"
+    },
+    {
+      "fee": 5.0,
+      "id": "bairro-a-exemplo",
+      "name": "Bairro A (exemplo)"
+    },
+    {
+      "fee": 7.0,
+      "id": "bairro-b-exemplo",
+      "name": "Bairro B (exemplo)"
+    },
+    {
+      "fee": 10.0,
+      "id": "bairro-c-exemplo",
+      "name": "Bairro C (exemplo)"
+    }
+  ],
+  "openingHours": {
+    "close": "22:00",
+    "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "open": "14:00"
+  },
   "sizes": [
     {
       "all": 27.9,

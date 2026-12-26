@@ -11,6 +11,13 @@ const DEFAULT_CONFIG = {
   whatsapp: "5500000000000",
   deliveryFee: 5, freeDeliveryAbove: 50,
   hours: "Todos os dias, das 14h às 22h",
+  openingHours: { open: "14:00", close: "22:00", days: [0, 1, 2, 3, 4, 5, 6] },
+  neighborhoods: [
+    { id: "centro-exemplo", name: "Centro (exemplo)", fee: 3 },
+    { id: "bairro-a-exemplo", name: "Bairro A (exemplo)", fee: 5 },
+    { id: "bairro-b-exemplo", name: "Bairro B (exemplo)", fee: 7 },
+    { id: "bairro-c-exemplo", name: "Bairro C (exemplo)", fee: 10 }
+  ],
   sizes: [
     { id: "300ml", label: "300 ml", upToThree: 14.9, four: 21.9, all: 27.9 },
     { id: "500ml", label: "500 ml", upToThree: 19.9, four: 29.9, all: 37.8 },
@@ -37,9 +44,49 @@ function tierLabel(baseCount) {
   return "5 ou mais bases / todas";
 }
 function cartSubtotal(cart) { return cart.reduce((s, i) => s + i.price * i.qty, 0); }
-function deliveryFeeFor(cfg, subtotal, mode) {
+function neighborhoodOf(cfg, id) {
+  return (cfg.neighborhoods || []).find(n => n.id === id) || null;
+}
+function deliveryFeeFor(cfg, subtotal, mode, neighborhoodId) {
   if (mode === "pickup" || subtotal <= 0) return 0;
-  return subtotal >= cfg.freeDeliveryAbove ? 0 : cfg.deliveryFee;
+  if (subtotal >= cfg.freeDeliveryAbove) return 0;
+  const n = neighborhoodOf(cfg, neighborhoodId);
+  return n ? Number(n.fee || 0) : cfg.deliveryFee;
+}
+/* Aberto/fechado pelo horário da loja (relógio do aparelho do cliente).
+   days: 0=domingo ... 6=sábado. Fecha <= abre = vira a madrugada (ex.: 18h às 2h). */
+function parseHHMM(str) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(str || "").trim());
+  return m ? (+m[1]) * 60 + (+m[2]) : null;
+}
+function fmtHour(mins) {
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return m ? h + "h" + String(m).padStart(2, "0") : h + "h";
+}
+function storeStatus(cfg, now) {
+  const oh = cfg.openingHours || {};
+  const open = parseHHMM(oh.open), close = parseHHMM(oh.close);
+  if (open == null || close == null) return { open: true, label: "" };
+  const days = Array.isArray(oh.days) && oh.days.length ? oh.days : [0, 1, 2, 3, 4, 5, 6];
+  now = now || new Date();
+  const t = now.getHours() * 60 + now.getMinutes();
+  const day = now.getDay();
+  const overnight = close <= open;
+  let isOpen = false;
+  if (!overnight) isOpen = days.includes(day) && t >= open && t < close;
+  else if (t >= open) isOpen = days.includes(day);
+  else if (t < close) isOpen = days.includes((day + 6) % 7); // madrugada pertence ao dia anterior
+  if (isOpen) return { open: true, closesAt: close, label: "🟢 Aberto agora · fecha às " + fmtHour(close) };
+  // próxima abertura (hoje ou nos próximos 7 dias)
+  for (let add = 0; add <= 7; add++) {
+    const d = (day + add) % 7;
+    if (!days.includes(d)) continue;
+    if (add === 0 && t >= open) continue;
+    const when = add === 0 ? "hoje" : add === 1 ? "amanhã" : ["domingo","segunda","terça","quarta","quinta","sexta","sábado"][d];
+    return { open: false, opensAt: open, opensWhen: when,
+      label: "🔴 Fechado agora · abre " + (add <= 1 ? when + " " : when + " ") + "às " + fmtHour(open) };
+  }
+  return { open: false, opensAt: open, label: "🔴 Fechado agora · abre às " + fmtHour(open) };
 }
 /* Pagamento em dinheiro: informa se precisa de troco e pra quanto. */
 function paymentLabel(info) {
@@ -55,7 +102,7 @@ function parseChangeFor(raw) {
 }
 function orderMessage(cfg, cart, info) {
   const sub = cartSubtotal(cart);
-  const fee = deliveryFeeFor(cfg, sub, info.mode);
+  const fee = deliveryFeeFor(cfg, sub, info.mode, info.neighborhoodId);
   const lines = ["Olá, " + cfg.storeName + "! Quero fazer um pedido:", ""];
   cart.forEach(i => {
     lines.push(i.qty + "x " + i.title + " — " + money(i.price * i.qty));
@@ -66,6 +113,7 @@ function orderMessage(cfg, cart, info) {
   lines.push("Total: " + money(sub + fee), "");
   if (info.name) lines.push("Nome: " + info.name);
   if (info.mode !== "pickup" && info.address) lines.push("Endereço: " + info.address);
+  if (info.mode !== "pickup" && info.neighborhoodName) lines.push("Bairro: " + info.neighborhoodName);
   if (info.payment) lines.push("Pagamento: " + paymentLabel(info));
   if (info.note) lines.push("Obs.: " + info.note);
   return lines.join("\n");
@@ -75,7 +123,7 @@ function whatsUrl(cfg, cart, info) {
   return "https://wa.me/" + num + "?text=" + encodeURIComponent(orderMessage(cfg, cart, info));
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { money, cupBasePrice, tierLabel, cartSubtotal, deliveryFeeFor, paymentLabel, parseChangeFor, orderMessage, whatsUrl, DEFAULT_CONFIG, REPO };
+  module.exports = { money, cupBasePrice, tierLabel, cartSubtotal, deliveryFeeFor, neighborhoodOf, parseHHMM, fmtHour, storeStatus, paymentLabel, parseChangeFor, orderMessage, whatsUrl, DEFAULT_CONFIG, REPO };
 }
 
 /* ---------- app no navegador ---------- */
@@ -106,7 +154,13 @@ if (typeof document !== "undefined") {
     $("tagline").textContent = cfg.tagline || "";
     $("hours").textContent = cfg.hours ? "🕐 " + cfg.hours : "";
     $("freeBadge").textContent = "Entrega grátis acima de " + money(cfg.freeDeliveryAbove);
-    $("deliveryInfo").textContent = "Entrega " + money(cfg.deliveryFee) + " — grátis em pedidos acima de " + money(cfg.freeDeliveryAbove) + ".";
+    $("deliveryInfo").textContent = "Entrega com taxa por bairro — grátis em pedidos acima de " + money(cfg.freeDeliveryAbove) + ".";
+    updateOpenBadge();
+    const nbSel = $("custNeighborhood");
+    const nbAtual = nbSel.value;
+    nbSel.innerHTML = (cfg.neighborhoods || []).map(n =>
+      '<option value="' + esc(n.id) + '">' + esc(n.name) + " — " + money(n.fee) + "</option>").join("");
+    if ((cfg.neighborhoods || []).some(n => n.id === nbAtual)) nbSel.value = nbAtual;
 
     $("sizes").innerHTML = cfg.sizes.map(s =>
       '<button type="button" class="size-btn' + (s.id === sel.sizeId ? " active" : "") + '" data-size="' + esc(s.id) + '" role="radio" aria-checked="' + (s.id === sel.sizeId) + '"><strong>' + esc(s.label) + "</strong><span>até 3 bases · " + money(s.upToThree) + "</span></button>").join("");
@@ -181,7 +235,9 @@ if (typeof document !== "undefined") {
   function info() {
     const payment = $("custPayment").value;
     const cash = payment === "Dinheiro";
+    const nb = mode === "pickup" ? null : neighborhoodOf(cfg, $("custNeighborhood").value);
     return { name: $("custName").value.trim(), address: $("custAddress").value.trim(),
+      neighborhoodId: nb ? nb.id : null, neighborhoodName: nb ? nb.name : "",
       payment, note: $("custNote").value.trim(), mode,
       changeNeeded: cash && $("custChangeNeeded").value === "sim",
       changeFor: cash ? parseChangeFor($("custChangeFor").value) : null };
@@ -195,7 +251,7 @@ if (typeof document !== "undefined") {
     $("changeForWrap").classList.toggle("hidden", !needed);
     const hint = $("changeHint");
     const sub = cartSubtotal(cart);
-    const total = sub + deliveryFeeFor(cfg, sub, mode);
+    const total = sub + deliveryFeeFor(cfg, sub, mode, $("custNeighborhood").value);
     const v = parseChangeFor($("custChangeFor").value);
     let msg = "";
     if (needed && v != null && total > 0 && v < total)
@@ -204,6 +260,15 @@ if (typeof document !== "undefined") {
       msg = "Troco de " + money(v - total) + " pra você. 👍";
     hint.textContent = msg;
     hint.classList.toggle("hidden", !msg);
+  }
+
+  function updateOpenBadge() {
+    const st = storeStatus(cfg);
+    const badge = $("openBadge");
+    badge.textContent = st.label;
+    badge.className = "status-badge " + (st.open ? "open" : "closed");
+    badge.classList.toggle("hidden", !st.label);
+    return st;
   }
 
   function renderCart() {
@@ -221,7 +286,7 @@ if (typeof document !== "undefined") {
     document.querySelectorAll("[data-dec]").forEach(b => b.onclick = () => {
       const i = +b.dataset.dec; cart[i].qty--; if (cart[i].qty <= 0) cart.splice(i, 1); renderCart();
     });
-    const fee = deliveryFeeFor(cfg, sub, mode);
+    const fee = deliveryFeeFor(cfg, sub, mode, $("custNeighborhood").value);
     $("cartTotals").innerHTML =
       "<div><span>Subtotal</span><span>" + money(sub) + "</span></div>" +
       (mode === "pickup"
@@ -229,10 +294,16 @@ if (typeof document !== "undefined") {
         : '<div><span>Entrega</span><span class="' + (fee === 0 && sub > 0 ? "free" : "") + '">' + (sub > 0 && fee === 0 ? "GRÁTIS 🎉" : money(fee)) + "</span></div>" +
           (sub > 0 && fee > 0 ? '<div class="muted"><span>Faltam ' + money(cfg.freeDeliveryAbove - sub) + " pra entrega grátis</span></div>" : "")) +
       '<div class="grand"><span>Total</span><span>' + money(sub + fee) + "</span></div>";
-    $("whatsBtn").disabled = cart.length === 0;
-    $("copyBtn").disabled = cart.length === 0;
+    const st = updateOpenBadge();
+    const notice = $("closedNotice");
+    notice.classList.toggle("hidden", st.open);
+    if (!st.open) notice.textContent = "😴 Estamos fechados agora. Você pode montar seu pedido e salvar, mas o envio libera quando abrirmos: " + st.label.replace("🔴 Fechado agora · ", "") + ".";
+    $("whatsBtn").disabled = cart.length === 0 || !st.open;
+    $("copyBtn").disabled = cart.length === 0 || !st.open;
+    $("whatsBtn").textContent = st.open ? "📲 Pedir pelo WhatsApp" : "😴 Fechado agora — volte no horário de abertura";
     $("saveOrderBtn").disabled = cart.length === 0;
     $("addressWrap").classList.toggle("hidden", mode === "pickup");
+    $("neighborhoodWrap").classList.toggle("hidden", mode === "pickup");
     $("modeDelivery").classList.toggle("active", mode === "delivery");
     $("modePickup").classList.toggle("active", mode === "pickup");
     updateChangeUI();
@@ -265,6 +336,8 @@ if (typeof document !== "undefined") {
       if (inf.payment) $("custPayment").value = inf.payment;
       $("custChangeNeeded").value = inf.changeNeeded ? "sim" : "nao";
       $("custChangeFor").value = inf.changeFor != null ? String(inf.changeFor).replace(".", ",") : "";
+      if (inf.neighborhoodId && (cfg.neighborhoods || []).some(n => n.id === inf.neighborhoodId))
+        $("custNeighborhood").value = inf.neighborhoodId;
       mode = inf.mode === "pickup" ? "pickup" : "delivery";
       renderCart(); openCart();
       toast("Pedido carregado! É só confirmar 🍧");
@@ -294,7 +367,10 @@ if (typeof document !== "undefined") {
     if (r.status === 404) throw new Error("Não achei o cardápio no GitHub com essa chave. Confira se a chave foi criada para o repositório certo (" + REPO.owner + "/" + REPO.repo + ").");
     if (!r.ok) throw new Error("O GitHub respondeu com erro (" + r.status + "). Tente de novo em instantes.");
     const data = await r.json();
-    owner = { token, sha: data.sha, draft: JSON.parse(b64decode(data.content)) };
+    const parsed = JSON.parse(b64decode(data.content));
+    parsed.openingHours = Object.assign({}, DEFAULT_CONFIG.openingHours, parsed.openingHours || {});
+    if (!Array.isArray(parsed.neighborhoods)) parsed.neighborhoods = JSON.parse(JSON.stringify(DEFAULT_CONFIG.neighborhoods));
+    owner = { token, sha: data.sha, draft: parsed };
   }
 
   function numField(label, path, value, step) {
@@ -319,6 +395,18 @@ if (typeof document !== "undefined") {
         numField("Taxa de entrega (R$)", "deliveryFee", d.deliveryFee) +
         numField("Entrega grátis acima de (R$)", "freeDeliveryAbove", d.freeDeliveryAbove) +
       "</div></div>" +
+      "<div><h3>Horário de funcionamento (aberto/fechado automático)</h3><div class=\"owner-grid\">" +
+        '<div class="owner-row"><label>Abre às<input type="time" data-path="openingHours.open" value="' + esc((d.openingHours || {}).open || "14:00") + '"></label>' +
+        '<label>Fecha às<input type="time" data-path="openingHours.close" value="' + esc((d.openingHours || {}).close || "22:00") + '"></label></div>' +
+        '<div class="owner-days">' + ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map((nome, i) =>
+          '<label><input type="checkbox" data-day="' + i + '"' + (((d.openingHours || {}).days || []).includes(i) ? " checked" : "") + "> " + nome + "</label>").join("") + "</div>" +
+        '<p class="hint">Fora desse horário o cliente vê o cardápio, mas não consegue enviar o pedido.</p>' +
+      "</div></div>" +
+      "<div><h3>Bairros de entrega e taxas (troque os exemplos pelos reais)</h3><div class=\"owner-grid\">" +
+        (d.neighborhoods || []).map((n, i) =>
+          '<div class="owner-row"><label>Bairro<input type="text" data-path="neighborhoods.' + i + '.name" value="' + esc(n.name) + '"></label>' +
+          '<label>Taxa (R$)<input type="number" min="0" step="0.10" data-path="neighborhoods.' + i + '.fee" value="' + n.fee + '"></label></div>').join("") +
+      "</div></div>" +
       "<div><h3>Tamanhos do copo (preços por faixa de bases)</h3><div class=\"owner-grid\">" +
         d.sizes.map((s, i) =>
           '<div class="owner-row"><label>Tamanho<input type="text" data-path="sizes.' + i + '.label" value="' + esc(s.label) + '"></label>' +
@@ -342,6 +430,11 @@ if (typeof document !== "undefined") {
       const last = parts[parts.length - 1];
       obj[last] = inp.type === "number" ? parseFloat(inp.value || "0") : inp.value.trim();
     });
+    const dayBoxes = document.querySelectorAll("#ownerFields [data-day]");
+    if (dayBoxes.length) {
+      d.openingHours = d.openingHours || {};
+      d.openingHours.days = Array.from(dayBoxes).filter(b => b.checked).map(b => +b.dataset.day);
+    }
     d.whatsapp = String(d.whatsapp || "").replace(/\D/g, "");
     return d;
   }
@@ -392,12 +485,14 @@ if (typeof document !== "undefined") {
     $("cartOverlay").addEventListener("click", e => { if (e.target === $("cartOverlay")) closeCart(); });
     $("modeDelivery").onclick = () => { mode = "delivery"; renderCart(); };
     $("modePickup").onclick = () => { mode = "pickup"; renderCart(); };
+    $("custNeighborhood").onchange = renderCart;
     $("custPayment").onchange = renderCart;
     $("custChangeNeeded").onchange = renderCart;
     $("custChangeFor").oninput = updateChangeUI;
     $("saveOrderBtn").onclick = () => { saveLastOrder(); renderSaved(); toast("Pedido salvo neste aparelho 💾"); };
     $("whatsBtn").onclick = () => {
       if (!cart.length) return;
+      if (!storeStatus(cfg).open) { renderCart(); toast("Estamos fechados agora 😴 Volte no horário de abertura."); return; }
       saveLastOrder();
       window.open(whatsUrl(cfg, cart, info()), "_blank");
       resetToHome();
@@ -405,10 +500,23 @@ if (typeof document !== "undefined") {
     };
     $("copyBtn").onclick = async () => {
       if (!cart.length) return;
+      if (!storeStatus(cfg).open) { renderCart(); toast("Estamos fechados agora 😴 Volte no horário de abertura."); return; }
       saveLastOrder(); renderSaved();
       try { await navigator.clipboard.writeText(orderMessage(cfg, cart, info())); toast("Pedido copiado! 📋"); }
       catch (e) { toast("Não consegui copiar neste aparelho."); }
     };
+    $("shareBtn").onclick = async () => {
+      const url = location.origin + location.pathname;
+      const shareData = { title: cfg.storeName + " — Cardápio", text: "Peça seu açaí aqui 🍧 " + cfg.storeName, url };
+      try {
+        if (navigator.share) { await navigator.share(shareData); return; }
+        throw new Error("sem share");
+      } catch (e) {
+        try { await navigator.clipboard.writeText(url); toast("Link do cardápio copiado! 📋"); }
+        catch (e2) { toast(url); }
+      }
+    };
+    setInterval(() => { updateOpenBadge(); if (!$("cartOverlay").classList.contains("hidden")) renderCart(); }, 60000);
     const openOwner = async () => {
       $("ownerOverlay").classList.remove("hidden"); document.body.style.overflow = "hidden";
       const saved = (() => { try { return localStorage.getItem(LS_TOKEN) || ""; } catch (e) { return ""; } })();
