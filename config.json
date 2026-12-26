@@ -79,27 +79,27 @@
       "price": 17.9
     }
   ],
-  "deliveryFee": 5.0,
+  "deliveryFee": 5,
   "extras": [
     {
       "id": "nutella",
       "name": "Nutella",
-      "price": 6.0
+      "price": 6
     },
     {
       "id": "leite-condensado",
       "name": "Leite condensado",
-      "price": 3.0
+      "price": 3
     },
     {
       "id": "creme-ninho-extra",
       "name": "Creme de ninho extra",
-      "price": 5.0
+      "price": 5
     },
     {
       "id": "morango-extra",
       "name": "Morango extra",
-      "price": 4.0
+      "price": 4
     },
     {
       "id": "biscoito",
@@ -109,10 +109,10 @@
     {
       "id": "castanha",
       "name": "Castanha",
-      "price": 5.0
+      "price": 5
     }
   ],
-  "freeDeliveryAbove": 50.0,
+  "freeDeliveryAbove": 50,
   "freeToppings": [
     {
       "id": "granola",
@@ -180,5 +180,5 @@
   ],
   "storeName": "Açaí & Cremes da Casa",
   "tagline": "Monte seu copo do seu jeito: açaí, cremes e acompanhamentos no ponto certo.",
-  "whatsapp": "5500000000000"
+  "whatsapp": "84991522548"
 }
