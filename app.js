@@ -9,6 +9,7 @@ const DEFAULT_CONFIG = {
   storeName: "Açaí & Cremes da Casa",
   tagline: "Monte seu açaí do seu jeito: açaí, cremes e acompanhamentos no ponto certo.",
   whatsapp: "5500000000000",
+  storeAddress: "Rua Exemplo, 123 – Centro (exemplo — troque pelo endereço real)",
   deliveryFee: 5, freeDeliveryAbove: 50,
   hours: "Todos os dias, das 14h às 22h",
   openingHours: { open: "14:00", close: "22:00", days: [0, 1, 2, 3, 4, 5, 6] },
@@ -110,6 +111,12 @@ function parseChangeFor(raw) {
   const v = parseFloat(String(raw == null ? "" : raw).replace(/[^\d.,]/g, "").replace(",", "."));
   return isNaN(v) ? null : v;
 }
+/* Endereço da loja pra retirada + link "Como chegar" no Google Maps. */
+function storeAddressOf(cfg) { return String((cfg && cfg.storeAddress) || "").trim(); }
+function mapsUrl(cfg) {
+  const addr = storeAddressOf(cfg);
+  return addr ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(addr) : "";
+}
 function orderMessage(cfg, cart, info) {
   const sub = cartSubtotal(cart);
   const fee = deliveryFeeFor(cfg, sub, info.mode, info.neighborhoodId);
@@ -119,7 +126,9 @@ function orderMessage(cfg, cart, info) {
     if (i.desc) lines.push("   " + i.desc);
   });
   lines.push("", "Subtotal: " + money(sub));
-  lines.push(info.mode === "pickup" ? "Retirada no local" : "Entrega: " + (fee === 0 ? "grátis" : money(fee)));
+  lines.push(info.mode === "pickup"
+    ? "Retirada no local" + (storeAddressOf(cfg) ? ": " + storeAddressOf(cfg) : "")
+    : "Entrega: " + (fee === 0 ? "grátis" : money(fee)));
   lines.push("Total: " + money(sub + fee), "");
   if (info.name) lines.push("Nome: " + info.name);
   if (info.mode !== "pickup" && info.address) lines.push("Endereço: " + info.address);
@@ -133,7 +142,7 @@ function whatsUrl(cfg, cart, info) {
   return "https://wa.me/" + num + "?text=" + encodeURIComponent(orderMessage(cfg, cart, info));
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { money, isPaused, isBasePaused, availableBases, pausedNamesIn, pausedBaseNamesIn, cupBasePrice, tierLabel, cartSubtotal, deliveryFeeFor, neighborhoodOf, parseHHMM, fmtHour, storeStatus, paymentLabel, parseChangeFor, orderMessage, whatsUrl, DEFAULT_CONFIG, REPO };
+  module.exports = { money, isPaused, isBasePaused, availableBases, pausedNamesIn, pausedBaseNamesIn, cupBasePrice, tierLabel, cartSubtotal, deliveryFeeFor, neighborhoodOf, parseHHMM, fmtHour, storeStatus, paymentLabel, parseChangeFor, orderMessage, whatsUrl, storeAddressOf, mapsUrl, DEFAULT_CONFIG, REPO };
 }
 
 /* ---------- app no navegador ---------- */
@@ -169,6 +178,9 @@ if (typeof document !== "undefined") {
     $("hours").textContent = cfg.hours ? "🕐 " + cfg.hours : "";
     $("freeBadge").textContent = "Entrega grátis acima de " + money(cfg.freeDeliveryAbove);
     $("deliveryInfo").textContent = "Entrega com taxa por bairro — grátis em pedidos acima de " + money(cfg.freeDeliveryAbove) + ".";
+    const addr = storeAddressOf(cfg);
+    $("pickupInfo").innerHTML = "Retirada no local" + (addr ? ": <strong>" + esc(addr) + "</strong>" : "") +
+      (addr ? ' · <a class="maps-link" href="' + esc(mapsUrl(cfg)) + '" target="_blank" rel="noopener">📍 Como chegar</a>' : "");
     updateOpenBadge();
     const nbSel = $("custNeighborhood");
     const nbAtual = nbSel.value;
@@ -340,6 +352,12 @@ if (typeof document !== "undefined") {
     $("whatsBtn").textContent = st.open ? "📲 Pedir pelo WhatsApp" : "😴 Fechado agora — volte no horário de abertura";
     $("saveOrderBtn").disabled = cart.length === 0;
     $("addressWrap").classList.toggle("hidden", mode === "pickup");
+    const pickupAddr = storeAddressOf(cfg);
+    $("pickupAddressWrap").classList.toggle("hidden", mode !== "pickup" || !pickupAddr);
+    if (pickupAddr) {
+      $("pickupAddressText").textContent = "🏪 Retirar em: " + pickupAddr;
+      $("pickupMapsLink").href = mapsUrl(cfg);
+    }
     $("neighborhoodWrap").classList.toggle("hidden", mode === "pickup");
     $("modeDelivery").classList.toggle("active", mode === "delivery");
     $("modePickup").classList.toggle("active", mode === "pickup");
@@ -452,14 +470,16 @@ if (typeof document !== "undefined") {
     const parsed = JSON.parse(b64decode(data.content));
     parsed.openingHours = Object.assign({}, DEFAULT_CONFIG.openingHours, parsed.openingHours || {});
     if (!Array.isArray(parsed.neighborhoods)) parsed.neighborhoods = JSON.parse(JSON.stringify(DEFAULT_CONFIG.neighborhoods));
+    if (!String(parsed.storeAddress || "").trim()) parsed.storeAddress = DEFAULT_CONFIG.storeAddress;
     owner = { token, sha: data.sha, draft: parsed };
   }
 
   function numField(label, path, value, step) {
     return '<div class="owner-row single"><label>' + esc(label) + '<input type="number" min="0" step="' + (step || "0.10") + '" data-path="' + path + '" value="' + value + '"></label></div>';
   }
-  function textField(label, path, value) {
-    return '<div class="owner-row single"><label>' + esc(label) + '<input type="text" data-path="' + path + '" value="' + esc(value) + '"></label></div>';
+  function textField(label, path, value, placeholder) {
+    return '<div class="owner-row single"><label>' + esc(label) + '<input type="text" data-path="' + path + '" value="' + esc(value) + '"' +
+      (placeholder ? ' placeholder="' + esc(placeholder) + '"' : "") + "></label></div>";
   }
   const pauseBtn = (listName, i, item) =>
     '<button type="button" class="pause-btn' + (isPaused(item) ? " paused" : "") + '" data-pause="' + listName + ":" + i + '">' +
@@ -480,6 +500,7 @@ if (typeof document !== "undefined") {
         textField("WhatsApp (com DDI e DDD, só números)", "whatsapp", d.whatsapp) +
         textField("Frase de apresentação", "tagline", d.tagline || "") +
         textField("Horário", "hours", d.hours || "") +
+        textField("Endereço da loja (retirada) — aparece pro cliente que escolhe retirar", "storeAddress", d.storeAddress || "", "Rua Exemplo, 123 – Centro") +
         numField("Taxa de entrega (R$)", "deliveryFee", d.deliveryFee) +
         numField("Entrega grátis acima de (R$)", "freeDeliveryAbove", d.freeDeliveryAbove) +
       "</div></div>" +

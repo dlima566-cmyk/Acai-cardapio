@@ -7,7 +7,7 @@
 <meta name="description" content="Monte seu açaí e cremes do seu jeito e peça pelo WhatsApp.">
 <meta name="theme-color" content="#2a0a3d">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍧</text></svg>">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 <header class="hero">
@@ -75,7 +75,7 @@
     <h2>Como funciona</h2>
     <ul>
       <li>🛵 <span id="deliveryInfo">Entrega com taxa — grátis acima do valor mínimo.</span></li>
-      <li>🏪 Também dá pra retirar no local.</li>
+      <li>🏪 <span id="pickupInfo">Também dá pra retirar no local.</span></li>
       <li>💳 Pagamento: Pix, cartão ou dinheiro (informe no pedido).</li>
       <li>📲 O pedido é enviado pelo WhatsApp, já montadinho.</li>
     </ul>
@@ -104,6 +104,10 @@
         <button type="button" id="modePickup" class="seg">🏪 Retirada</button>
       </div>
       <label id="addressWrap">Endereço de entrega <input id="custAddress" type="text" autocomplete="street-address" placeholder="Rua, número, complemento"></label>
+      <div id="pickupAddressWrap" class="pickup-address hidden">
+        <p id="pickupAddressText"></p>
+        <a id="pickupMapsLink" class="btn btn-outline maps-btn" href="#" target="_blank" rel="noopener">📍 Como chegar</a>
+      </div>
       <label id="neighborhoodWrap">Bairro
         <select id="custNeighborhood"></select>
       </label>
@@ -171,7 +175,7 @@
 
 <div id="toast" class="toast hidden" role="status"></div>
 
-<script src="images.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="images.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
