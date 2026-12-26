@@ -49,36 +49,6 @@
       "tag": "CREME"
     }
   ],
-  "combos": [
-    {
-      "desc": "2 copos de 500 ml (até 3 bases cada) + 2 adicionais grátis",
-      "emoji": "💜",
-      "id": "combo-casal",
-      "name": "Combo Casal",
-      "price": 39.9
-    },
-    {
-      "desc": "1 pote de 1 litro (todas as bases) + 4 acompanhamentos",
-      "emoji": "👨‍👩‍👧",
-      "id": "combo-familia",
-      "name": "Combo Família",
-      "price": 54.9
-    },
-    {
-      "desc": "3 copos de 300 ml pra dividir com a galera",
-      "emoji": "🎉",
-      "id": "combo-trio",
-      "name": "Combo Trio",
-      "price": 39.9
-    },
-    {
-      "desc": "Copo de 700 ml com todas as bases + Nutella",
-      "emoji": "👑",
-      "id": "combo-completo",
-      "name": "Combo Completo",
-      "price": 49.9
-    }
-  ],
   "cremes": [
     {
       "desc": "400 ml do creme de cupuaçu com granola e leite em pó",
@@ -109,27 +79,27 @@
       "price": 17.9
     }
   ],
-  "deliveryFee": 5,
+  "deliveryFee": 5.0,
   "extras": [
     {
       "id": "nutella",
       "name": "Nutella",
-      "price": 6
+      "price": 6.0
     },
     {
       "id": "leite-condensado",
       "name": "Leite condensado",
-      "price": 3
+      "price": 3.0
     },
     {
       "id": "creme-ninho-extra",
       "name": "Creme de ninho extra",
-      "price": 5
+      "price": 5.0
     },
     {
       "id": "morango-extra",
       "name": "Morango extra",
-      "price": 4
+      "price": 4.0
     },
     {
       "id": "biscoito",
@@ -139,10 +109,10 @@
     {
       "id": "castanha",
       "name": "Castanha",
-      "price": 5
+      "price": 5.0
     }
   ],
-  "freeDeliveryAbove": 50,
+  "freeDeliveryAbove": 50.0,
   "freeToppings": [
     {
       "id": "granola",
@@ -210,5 +180,5 @@
   ],
   "storeName": "Açaí & Cremes da Casa",
   "tagline": "Monte seu copo do seu jeito: açaí, cremes e acompanhamentos no ponto certo.",
-  "whatsapp": "5584991522548"
+  "whatsapp": "5500000000000"
 }

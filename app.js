@@ -17,7 +17,7 @@ const DEFAULT_CONFIG = {
     { id: "700ml", label: "700 ml", upToThree: 24.9, four: 36.9, all: 45.9 },
     { id: "1l", label: "1 litro", upToThree: 31.9, four: 46.9, all: 57.9 }
   ],
-  bases: [], freeToppings: [], extras: [], cremes: [], combos: []
+  bases: [], freeToppings: [], extras: [], cremes: []
 };
 
 /* ---------- lógica pura (testável) ---------- */
@@ -103,7 +103,7 @@ if (typeof document !== "undefined") {
     const s = size(), n = sel.bases.size;
     const rows = [["Até 3 bases", s.upToThree, n >= 1 && n <= 3], ["4 bases", s.four, n === 4], ["5 ou mais / todas", s.all, n >= 5]];
     $("priceTable").innerHTML = "<strong>Preços do " + esc(s.label) + "</strong>" + rows.map(r =>
-      '<div class="' + (r[2] ? "now" : "") + '"><span>' + r[0] + (r[2] ? " · seu combo" : "") + "</span><span>" + money(r[1]) + "</span></div>").join("");
+      '<div class="' + (r[2] ? "now" : "") + '"><span>' + r[0] + (r[2] ? " · sua escolha" : "") + "</span><span>" + money(r[1]) + "</span></div>").join("");
 
     $("basesHint").textContent = n === 0
       ? "Até 3 bases pelo mesmo preço, o mais baixo. O valor só sobe a partir da 4ª base."
@@ -144,10 +144,9 @@ if (typeof document !== "undefined") {
     $("addCupBtn").disabled = n === 0;
 
     const card = (item, kind) =>
-      '<article class="item-card"><div class="item-emoji">' + esc(item.emoji || "🍧") + "</div><h3>" + esc(item.name) + "</h3><p>" + esc(item.desc || "") +
+      '<article class="item-card">' + ((window.MENU_IMAGES || {})[item.id] ? '<img class="item-img" loading="lazy" alt="' + esc(item.name) + '" src="' + window.MENU_IMAGES[item.id] + '">' : '<div class="item-emoji">' + esc(item.emoji || "🍧") + "</div>") + "<h3>" + esc(item.name) + "</h3><p>" + esc(item.desc || "") +
       '</p><div class="item-foot"><span class="item-price">' + money(item.price) + '</span><button type="button" class="add-btn" data-add="' + kind + ":" + esc(item.id) + '">Adicionar</button></div></article>';
     $("cremes").innerHTML = cfg.cremes.map(i => card(i, "cremes")).join("");
-    $("combos").innerHTML = cfg.combos.map(i => card(i, "combos")).join("");
     document.querySelectorAll("[data-add]").forEach(b => b.onclick = () => {
       const [kind, id] = b.dataset.add.split(":");
       const item = cfg[kind].find(x => x.id === id);
@@ -179,7 +178,7 @@ if (typeof document !== "undefined") {
     $("cartFabCount").textContent = count;
     $("cartFabTotal").textContent = money(sub);
     $("cartItems").innerHTML = cart.length === 0
-      ? '<p class="muted">Seu carrinho está vazio. Monte um copo ou escolha um combo! 🍧</p>'
+      ? '<p class="muted">Seu carrinho está vazio. Monte um copo ou escolha um creme da casa! 🍧</p>'
       : cart.map((i, idx) =>
         '<div class="cart-item"><div class="grow"><strong>' + esc(i.title) + '</strong><div class="desc">' + esc(i.desc) + '</div><div>' + money(i.price * i.qty) + '</div></div>' +
         '<div class="qty"><button type="button" data-dec="' + idx + '" aria-label="Diminuir">−</button><strong>' + i.qty + '</strong><button type="button" data-inc="' + idx + '" aria-label="Aumentar">+</button></div></div>').join("");
@@ -294,11 +293,10 @@ if (typeof document !== "undefined") {
       "<div><h3>Acompanhamentos grátis</h3><div class=\"owner-grid\">" +
         d.freeToppings.map((t, i) => textField("Acompanhamento " + (i + 1), "freeToppings." + i + ".name", t.name)).join("") + "</div></div>" +
       namePriceRows("Adicionais pagos", "extras", d.extras) +
-      namePriceRows("Cremes da casa", "cremes", d.cremes) +
-      namePriceRows("Combos", "combos", d.combos);
+      namePriceRows("Cremes da casa", "cremes", d.cremes);
   }
   function collectDraft() {
-    const d = JSON.parse(JSON.stringify(owner.draft));
+    const d = JSON.parse(JSON.stringify(owner.draft)); delete d.combos;
     document.querySelectorAll("#ownerFields [data-path]").forEach(inp => {
       const parts = inp.dataset.path.split(".");
       let obj = d;
@@ -408,6 +406,7 @@ if (typeof document !== "undefined") {
   }
 
   async function init() {
+    if ((window.MENU_IMAGES || {}).hero) $("heroImg").src = window.MENU_IMAGES.hero;
     bind();
     try {
       const r = await fetch("config.json", { cache: "no-cache" });
