@@ -19,6 +19,6 @@ Nunca compartilhe a chave/token com ninguém, nem no chat.
 
 ## Publicação (GitHub Pages, grátis)
 
-Repositório público `dlima566-cmyk/cardapio-acai`, branch `main`.
+Repositório público `dlima566-cmyk/Acai-cardapio`, branch `main`.
 Em **Settings → Pages**, fonte **Deploy from a branch**, branch `main`, pasta `/ (root)`.
-Endereço: https://dlima566-cmyk.github.io/cardapio-acai/
+Endereço: https://dlima566-cmyk.github.io/Acai-cardapio/

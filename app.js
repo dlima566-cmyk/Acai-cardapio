@@ -3,7 +3,7 @@
    Config em config.json (editável pelo dono via painel com token do GitHub).
    Cliente não edita nada: sem token válido do dono, o GitHub recusa qualquer gravação. */
 
-const REPO = { owner: "dlima566-cmyk", repo: "cardapio-acai", branch: "main", path: "config.json" };
+const REPO = { owner: "dlima566-cmyk", repo: "Acai-cardapio", branch: "main", path: "config.json" };
 
 const DEFAULT_CONFIG = {
   storeName: "Açaí & Cremes da Casa",
