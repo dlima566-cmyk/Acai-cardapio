@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Açaí &amp; Cremes da Casa — Cardápio</title>
+<meta name="description" content="Monte seu copo de açaí e cremes do seu jeito e peça pelo WhatsApp.">
+<meta name="theme-color" content="#2a0a3d">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍧</text></svg>">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-art" aria-hidden="true"><div class="bowl">🍧</div><span class="fruit f1">🍓</span><span class="fruit f2">🍌</span><span class="fruit f3">🫐</span></div>
+  <p class="kicker">AÇAÍ &amp; CREMES GELADINHOS</p>
+  <h1 id="storeName">Açaí &amp; Cremes da Casa</h1>
+  <p class="tagline" id="tagline">Monte seu copo do seu jeito: açaí, cremes e acompanhamentos no ponto certo.</p>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="#montar">✨ Montar meu copo</a>
+    <span class="badge" id="freeBadge">Entrega grátis acima de R$ 50,00</span>
+  </div>
+  <p class="hours" id="hours"></p>
+</header>
+
+<main>
+  <section id="savedOrder" class="saved hidden" aria-label="Seu pedido de sempre"></section>
+
+  <section id="montar" class="section">
+    <h2>Monte o seu copo</h2>
+    <p class="section-sub">Escolha o tamanho e marque as bases: <strong>até 3 bases pelo preço mais baixo</strong>, sem pagar nada a mais. Pode marcar todas, se quiser!</p>
+
+    <div class="card">
+      <h3><span class="step">1</span> Escolha o tamanho</h3>
+      <div id="sizes" class="grid-sizes" role="radiogroup" aria-label="Tamanho do copo"></div>
+      <div id="priceTable" class="price-table"></div>
+    </div>
+
+    <div class="card">
+      <h3><span class="step">2</span> Escolha as bases</h3>
+      <p class="hint" id="basesHint">Até 3 bases pelo mesmo preço, o mais baixo. O valor só sobe a partir da 4ª base.</p>
+      <button type="button" id="allBasesBtn" class="btn btn-outline">✨ Quero todas as bases</button>
+      <div id="bases" class="list"></div>
+    </div>
+
+    <div class="card">
+      <h3><span class="step">3</span> Acompanhamentos grátis <span class="muted">(escolha até 3)</span></h3>
+      <div id="freeToppings" class="chips"></div>
+    </div>
+
+    <div class="card">
+      <h3><span class="step">4</span> Adicionais <span class="muted">(opcional)</span></h3>
+      <div id="extras" class="list"></div>
+    </div>
+
+    <div class="cup-summary">
+      <div>
+        <strong id="cupTitle">Seu copo</strong>
+        <p id="cupDesc" class="muted">Escolha pelo menos 1 base pra começar.</p>
+      </div>
+      <div class="cup-price" id="cupPrice">R$ 0,00</div>
+    </div>
+    <button type="button" id="addCupBtn" class="btn btn-primary btn-big" disabled>Adicionar ao pedido</button>
+  </section>
+
+  <section class="section">
+    <h2>Cremes da casa</h2>
+    <p class="section-sub">Copos prontinhos, é só pedir.</p>
+    <div id="cremes" class="grid-cards"></div>
+  </section>
+
+  <section class="section">
+    <h2>Combos</h2>
+    <p class="section-sub">Pra dividir (ou não 😋).</p>
+    <div id="combos" class="grid-cards"></div>
+  </section>
+
+  <section class="section info">
+    <h2>Como funciona</h2>
+    <ul>
+      <li>🛵 <span id="deliveryInfo">Entrega com taxa — grátis acima do valor mínimo.</span></li>
+      <li>🏪 Também dá pra retirar no local.</li>
+      <li>💳 Pagamento: Pix, cartão ou dinheiro (informe no pedido).</li>
+      <li>📲 O pedido é enviado pelo WhatsApp, já montadinho.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p id="footerStore">Açaí &amp; Cremes da Casa</p>
+  <button type="button" id="ownerBtn" class="owner-link">Área do dono</button>
+</footer>
+
+<button type="button" id="cartFab" class="cart-fab hidden">🛒 Ver pedido · <span id="cartFabTotal">R$ 0,00</span> <span id="cartFabCount" class="cart-count">0</span></button>
+
+<div id="cartOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Seu pedido">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>Seu pedido</h2>
+      <button type="button" id="closeCartBtn" class="icon-btn" aria-label="Fechar carrinho">✕</button>
+    </div>
+    <div id="cartItems"></div>
+    <div class="checkout">
+      <label>Seu nome <input id="custName" type="text" autocomplete="name" placeholder="Ex.: Maria"></label>
+      <div class="segmented" role="radiogroup" aria-label="Entrega ou retirada">
+        <button type="button" id="modeDelivery" class="seg active">🛵 Entrega</button>
+        <button type="button" id="modePickup" class="seg">🏪 Retirada</button>
+      </div>
+      <label id="addressWrap">Endereço de entrega <input id="custAddress" type="text" autocomplete="street-address" placeholder="Rua, número, bairro"></label>
+      <label>Pagamento
+        <select id="custPayment">
+          <option>Pix</option><option>Cartão na entrega</option><option>Dinheiro</option>
+        </select>
+      </label>
+      <label>Observação <input id="custNote" type="text" placeholder="Ex.: sem granola, por favor"></label>
+    </div>
+    <div id="cartTotals" class="totals"></div>
+    <button type="button" id="saveOrderBtn" class="btn btn-outline btn-big">💾 Salvar este pedido pra próxima vez</button>
+    <button type="button" id="whatsBtn" class="btn btn-whats btn-big">📲 Pedir pelo WhatsApp</button>
+    <button type="button" id="copyBtn" class="btn btn-ghost btn-big">Copiar pedido</button>
+  </div>
+</div>
+
+<div id="ownerOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Área do dono">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>Área do dono 🔒</h2>
+      <button type="button" id="closeOwnerBtn" class="icon-btn" aria-label="Fechar área do dono">✕</button>
+    </div>
+    <div id="ownerLogin">
+      <p>Só o dono consegue editar preços e nomes. Pra isso, cole aqui a sua <strong>chave de acesso do GitHub</strong> (token). Ela fica guardada <strong>só neste aparelho</strong> e nunca é enviada pra ninguém além do próprio GitHub.</p>
+      <details>
+        <summary>Como criar a chave (uma vez só)</summary>
+        <ol>
+          <li>Entre em <strong>github.com</strong> com a sua conta.</li>
+          <li>Abra <strong>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</strong>.</li>
+          <li>Em <em>Repository access</em>, escolha <strong>Only select repositories</strong> e selecione o repositório do cardápio.</li>
+          <li>Em <em>Permissions → Repository permissions</em>, coloque <strong>Contents: Read and write</strong>.</li>
+          <li>Gere, copie a chave e cole aqui embaixo. <strong>Nunca mande essa chave pra ninguém no chat.</strong></li>
+        </ol>
+      </details>
+      <label>Chave de acesso (token)
+        <input id="ownerToken" type="password" autocomplete="off" placeholder="github_pat_...">
+      </label>
+      <label class="check"><input id="rememberToken" type="checkbox" checked> Lembrar neste aparelho</label>
+      <p id="ownerLoginError" class="error hidden"></p>
+      <button type="button" id="ownerLoginBtn" class="btn btn-primary btn-big">Entrar</button>
+    </div>
+    <div id="ownerPanel" class="hidden">
+      <p class="ok">✅ Você está editando como dono. Ao salvar, as alterações valem pra <strong>todos os clientes</strong> (pode levar 1–2 minutos pra aparecer no link).</p>
+      <div id="ownerFields"></div>
+      <p id="ownerSaveMsg" class="hidden"></p>
+      <button type="button" id="ownerSaveBtn" class="btn btn-primary btn-big">💾 Salvar alterações</button>
+      <button type="button" id="ownerLogoutBtn" class="btn btn-ghost btn-big">Sair e apagar a chave deste aparelho</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
