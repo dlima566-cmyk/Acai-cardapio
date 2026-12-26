@@ -126,3 +126,8 @@ details ol{margin:10px 0 4px 20px;display:flex;flex-direction:column;gap:7px;col
 .owner-days{display:flex;flex-wrap:wrap;gap:8px}
 .owner-days label{flex-direction:row!important;align-items:center;background:var(--card);border-radius:999px;padding:8px 13px}
 .owner-days input{width:auto}
+.pick.paused{opacity:.45;cursor:not-allowed}
+.pick.paused .dot{border-color:#ff8fa3;color:#ff8fa3}
+.soldout{background:#ff8fa3;color:#4a0e24;font-size:.66rem;font-weight:800;letter-spacing:.06em;padding:2px 8px;border-radius:999px;vertical-align:middle;margin-left:6px;text-transform:uppercase}
+.pause-btn{align-self:end;background:#3a1450;color:var(--text);border:2px solid #7b3fa0;border-radius:10px;padding:10px 8px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+.pause-btn.paused{background:#7c1d4e;border-color:#ff8fa3}

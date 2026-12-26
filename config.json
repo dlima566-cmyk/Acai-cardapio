@@ -4,49 +4,57 @@
       "desc": "O clássico, cremoso e geladinho",
       "id": "acai-tradicional",
       "name": "Açaí tradicional",
-      "tag": "AÇAÍ"
+      "tag": "AÇAÍ",
+      "paused": false
     },
     {
       "desc": "Batido com banana, docinho natural",
       "id": "acai-banana",
       "name": "Açaí com banana",
-      "tag": "AÇAÍ"
+      "tag": "AÇAÍ",
+      "paused": false
     },
     {
       "desc": "Azedinho na medida, bem cremoso",
       "id": "creme-cupuacu",
       "name": "Creme de cupuaçu",
-      "tag": "CREME"
+      "tag": "CREME",
+      "paused": false
     },
     {
       "desc": "O queridinho da casa",
       "id": "creme-ninho-morango",
       "name": "Creme de ninho com morango",
-      "tag": "CREME"
+      "tag": "CREME",
+      "paused": false
     },
     {
       "desc": "Refrescante e cheiroso",
       "id": "creme-maracuja",
       "name": "Creme de maracujá",
-      "tag": "CREME"
+      "tag": "CREME",
+      "paused": false
     },
     {
       "desc": "Docinho e rosado",
       "id": "creme-morango",
       "name": "Creme de morango",
-      "tag": "CREME"
+      "tag": "CREME",
+      "paused": false
     },
     {
       "desc": "Suave e bem cremoso",
       "id": "creme-ninho",
       "name": "Creme de leite ninho",
-      "tag": "CREME"
+      "tag": "CREME",
+      "paused": false
     },
     {
       "desc": "Pra quem ama amendoim",
       "id": "creme-pacoca",
       "name": "Creme de paçoca",
-      "tag": "CREME"
+      "tag": "CREME",
+      "paused": false
     }
   ],
   "cremes": [

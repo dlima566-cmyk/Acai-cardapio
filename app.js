@@ -43,6 +43,13 @@ function tierLabel(baseCount) {
   if (baseCount === 4) return "4 bases";
   return "5 ou mais bases / todas";
 }
+/* Base pausada pelo dono = esgotada pro cliente (não selecionável). */
+function isBasePaused(b) { return !!(b && b.paused); }
+function availableBases(cfg) { return (cfg.bases || []).filter(b => !isBasePaused(b)); }
+function pausedBaseNamesIn(cfg, ids) {
+  const set = new Set(ids || []);
+  return (cfg.bases || []).filter(b => set.has(b.id) && isBasePaused(b)).map(b => b.name);
+}
 function cartSubtotal(cart) { return cart.reduce((s, i) => s + i.price * i.qty, 0); }
 function neighborhoodOf(cfg, id) {
   return (cfg.neighborhoods || []).find(n => n.id === id) || null;
@@ -123,7 +130,7 @@ function whatsUrl(cfg, cart, info) {
   return "https://wa.me/" + num + "?text=" + encodeURIComponent(orderMessage(cfg, cart, info));
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { money, cupBasePrice, tierLabel, cartSubtotal, deliveryFeeFor, neighborhoodOf, parseHHMM, fmtHour, storeStatus, paymentLabel, parseChangeFor, orderMessage, whatsUrl, DEFAULT_CONFIG, REPO };
+  module.exports = { money, isBasePaused, availableBases, pausedBaseNamesIn, cupBasePrice, tierLabel, cartSubtotal, deliveryFeeFor, neighborhoodOf, parseHHMM, fmtHour, storeStatus, paymentLabel, parseChangeFor, orderMessage, whatsUrl, DEFAULT_CONFIG, REPO };
 }
 
 /* ---------- app no navegador ---------- */
@@ -148,6 +155,8 @@ if (typeof document !== "undefined") {
   }
 
   function render() {
+    // base que o dono pausou sai da seleção atual (não conta no preço)
+    cfg.bases.forEach(b => { if (isBasePaused(b)) sel.bases.delete(b.id); });
     document.title = cfg.storeName + " — Cardápio";
     $("storeName").textContent = cfg.storeName;
     $("footerStore").textContent = cfg.storeName;
@@ -177,12 +186,21 @@ if (typeof document !== "undefined") {
       : n === 3 ? "3 bases pelo preço mais baixo! 🎉 A próxima base sobe o valor."
       : tierLabel(n) + " — " + money(cupBasePrice(s, n)) + " neste tamanho.";
 
-    $("bases").innerHTML = cfg.bases.map(b =>
-      '<button type="button" class="pick' + (sel.bases.has(b.id) ? " active" : "") + '" data-base="' + esc(b.id) + '" aria-pressed="' + sel.bases.has(b.id) + '"><span class="dot">' + (sel.bases.has(b.id) ? "✓" : "") + '</span><span class="grow"><span class="name">' + esc(b.name) + (b.tag ? '<span class="tag">' + esc(b.tag) + "</span>" : "") + '</span><br><span class="desc">' + esc(b.desc || "") + "</span></span></button>").join("");
+    $("bases").innerHTML = cfg.bases.map(b => {
+      if (isBasePaused(b))
+        return '<button type="button" class="pick paused" data-base="' + esc(b.id) + '" disabled aria-disabled="true"><span class="dot">✕</span><span class="grow"><span class="name">' + esc(b.name) + '<span class="soldout">Esgotado hoje</span></span><br><span class="desc">Indisponível no momento — volta logo!</span></span></button>';
+      return '<button type="button" class="pick' + (sel.bases.has(b.id) ? " active" : "") + '" data-base="' + esc(b.id) + '" aria-pressed="' + sel.bases.has(b.id) + '"><span class="dot">' + (sel.bases.has(b.id) ? "✓" : "") + '</span><span class="grow"><span class="name">' + esc(b.name) + (b.tag ? '<span class="tag">' + esc(b.tag) + "</span>" : "") + '</span><br><span class="desc">' + esc(b.desc || "") + "</span></span></button>";
+    }).join("");
     document.querySelectorAll("[data-base]").forEach(b => b.onclick = () => {
+      const base = cfg.bases.find(x => x.id === b.dataset.base);
+      if (!base || isBasePaused(base)) return;
       sel.bases.has(b.dataset.base) ? sel.bases.delete(b.dataset.base) : sel.bases.add(b.dataset.base);
       render();
     });
+    const avail = availableBases(cfg);
+    const allBtn = $("allBasesBtn");
+    allBtn.disabled = avail.length === 0;
+    allBtn.textContent = avail.length && sel.bases.size === avail.length ? "✨ Limpar bases" : "✨ Quero todas as bases" + (avail.length < cfg.bases.length ? " disponíveis" : "");
 
     $("freeToppings").innerHTML = cfg.freeToppings.map(t => {
       const on = sel.free.has(t.id);
@@ -329,7 +347,39 @@ if (typeof document !== "undefined") {
       '<div class="row"><button type="button" id="repeatBtn" class="btn btn-primary">Pedir de novo</button>' +
       '<button type="button" id="forgetBtn" class="btn btn-ghost">Apagar pedido salvo</button></div>';
     $("repeatBtn").onclick = () => {
-      cart = saved.cart.map(i => Object.assign({}, i));
+      const removedPaused = [];
+      cart = [];
+      saved.cart.forEach(orig => {
+        const i = Object.assign({}, orig);
+        if (i.monte && Array.isArray(i.monte.baseIds)) {
+          const gone = pausedBaseNamesIn(cfg, i.monte.baseIds);
+          if (gone.length) {
+            removedPaused.push.apply(removedPaused, gone);
+            const keptIds = i.monte.baseIds.filter(id => { const b = cfg.bases.find(x => x.id === id); return b && !isBasePaused(b); });
+            if (!keptIds.length) return; // sem base disponível: item sai do pedido
+            const sz = cfg.sizes.find(x => x.id === i.monte.sizeId) || size();
+            const freeIds = (i.monte.freeIds || []).filter(id => cfg.freeToppings.some(x => x.id === id));
+            const extraIds = (i.monte.extraIds || []).filter(id => cfg.extras.some(x => x.id === id));
+            const extrasTotal = cfg.extras.filter(e => extraIds.includes(e.id)).reduce((sum, e) => sum + e.price, 0);
+            i.monte = { sizeId: sz.id, baseIds: keptIds, freeIds, extraIds };
+            i.title = "Açaí " + sz.label + " (" + tierLabel(keptIds.length).toLowerCase() + ")";
+            i.desc = [names(cfg.bases, new Set(keptIds)).join(" + "),
+              freeIds.length ? "grátis: " + names(cfg.freeToppings, new Set(freeIds)).join(", ") : "",
+              extraIds.length ? "adicionais: " + names(cfg.extras, new Set(extraIds)).join(", ") : ""].filter(Boolean).join(" · ");
+            i.price = cupBasePrice(sz, keptIds.length) + extrasTotal;
+            i.key = i.title + "|" + i.desc + "|" + i.price;
+          }
+        } else if (i.desc) {
+          // pedido salvo antigo (sem estrutura): tira o nome da base esgotada da descrição
+          cfg.bases.forEach(b => {
+            if (isBasePaused(b) && i.desc.includes(b.name)) {
+              removedPaused.push(b.name);
+              i.desc = i.desc.split(b.name).join("").replace(/\s*\+\s*\+/g, " + ").replace(/^\s*\+\s*/, "").replace(/\s*\+\s*$/, "").trim();
+            }
+          });
+        }
+        cart.push(i);
+      });
       const inf = saved.info || {};
       $("custName").value = inf.name || ""; $("custAddress").value = inf.address || "";
       $("custNote").value = inf.note || "";
@@ -340,7 +390,9 @@ if (typeof document !== "undefined") {
         $("custNeighborhood").value = inf.neighborhoodId;
       mode = inf.mode === "pickup" ? "pickup" : "delivery";
       renderCart(); openCart();
-      toast("Pedido carregado! É só confirmar 🍧");
+      if (removedPaused.length)
+        toast("⚠️ " + Array.from(new Set(removedPaused)).join(", ") + " esgotou hoje e saiu do pedido. Confira antes de enviar!");
+      else toast("Pedido carregado! É só confirmar 🍧");
     };
     $("forgetBtn").onclick = () => { try { localStorage.removeItem(LS_ORDER); } catch (e) {} renderSaved(); toast("Pedido salvo apagado."); };
   }
@@ -414,12 +466,26 @@ if (typeof document !== "undefined") {
           '<div class="owner-row"><label>4 bases (R$)<input type="number" min="0" step="0.10" data-path="sizes.' + i + '.four" value="' + s.four + '"></label>' +
           '<label>5+/todas (R$)<input type="number" min="0" step="0.10" data-path="sizes.' + i + '.all" value="' + s.all + '"></label></div>').join("") +
       "</div></div>" +
-      "<div><h3>Bases (açaí e cremes do monte o seu)</h3><div class=\"owner-grid\">" +
-        d.bases.map((b, i) => textField("Base " + (i + 1), "bases." + i + ".name", b.name)).join("") + "</div></div>" +
+      "<div><h3>Bases (açaí e cremes do monte o seu)</h3>" +
+        '<p class="hint">Acabou alguma? Toque em <strong>Pausar</strong> que ela aparece como "Esgotado hoje" pro cliente. Quando voltar, toque em <strong>Despausar</strong>. Não esqueça de salvar no final.</p><div class="owner-grid">' +
+        d.bases.map((b, i) =>
+          '<div class="owner-row"><label>Base ' + (i + 1) + (isBasePaused(b) ? ' — <strong>pausada (esgotada)</strong>' : " — disponível") +
+          '<input type="text" data-path="bases.' + i + '.name" value="' + esc(b.name) + '"></label>' +
+          '<button type="button" class="pause-btn' + (isBasePaused(b) ? " paused" : "") + '" data-pause-base="' + i + '">' + (isBasePaused(b) ? "▶️ Despausar" : "⏸️ Pausar") + "</button></div>").join("") + "</div></div>" +
       "<div><h3>Acompanhamentos grátis</h3><div class=\"owner-grid\">" +
         d.freeToppings.map((t, i) => textField("Acompanhamento " + (i + 1), "freeToppings." + i + ".name", t.name)).join("") + "</div></div>" +
       namePriceRows("Adicionais pagos", "extras", d.extras) +
       namePriceRows("Cremes da casa", "cremes", d.cremes);
+    bindPauseButtons();
+  }
+  function bindPauseButtons() {
+    document.querySelectorAll("#ownerFields [data-pause-base]").forEach(btn => btn.onclick = () => {
+      owner.draft = collectDraft(); // preserva nomes/preços já digitados
+      const b = owner.draft.bases[+btn.dataset.pauseBase];
+      b.paused = !b.paused;
+      renderOwnerPanel();
+      toast(b.paused ? "⏸️ " + b.name + " pausada. Salve pra valer pro cliente." : "▶️ " + b.name + " disponível de novo. Salve pra valer pro cliente.");
+    });
   }
   function collectDraft() {
     const d = JSON.parse(JSON.stringify(owner.draft)); delete d.combos;
@@ -435,6 +501,7 @@ if (typeof document !== "undefined") {
       d.openingHours = d.openingHours || {};
       d.openingHours.days = Array.from(dayBoxes).filter(b => b.checked).map(b => +b.dataset.day);
     }
+    (d.bases || []).forEach(b => { b.paused = !!b.paused; });
     d.whatsapp = String(d.whatsapp || "").replace(/\D/g, "");
     return d;
   }
@@ -468,8 +535,9 @@ if (typeof document !== "undefined") {
   /* ---------- eventos ---------- */
   function bind() {
     $("allBasesBtn").onclick = () => {
-      if (sel.bases.size === cfg.bases.length) sel.bases.clear();
-      else cfg.bases.forEach(b => sel.bases.add(b.id));
+      const avail = availableBases(cfg);
+      if (avail.length && sel.bases.size === avail.length) sel.bases.clear();
+      else { sel.bases.clear(); avail.forEach(b => sel.bases.add(b.id)); }
       render();
     };
     $("addCupBtn").onclick = () => {
@@ -477,7 +545,8 @@ if (typeof document !== "undefined") {
       const descParts = [names(cfg.bases, sel.bases).join(" + ")];
       if (sel.free.size) descParts.push("grátis: " + names(cfg.freeToppings, sel.free).join(", "));
       if (sel.extras.size) descParts.push("adicionais: " + names(cfg.extras, sel.extras).join(", "));
-      addToCart({ title: "Açaí " + s.label + " (" + tierLabel(sel.bases.size).toLowerCase() + ")", desc: descParts.join(" · "), price: cupPrice() });
+      addToCart({ title: "Açaí " + s.label + " (" + tierLabel(sel.bases.size).toLowerCase() + ")", desc: descParts.join(" · "), price: cupPrice(),
+        monte: { sizeId: s.id, baseIds: Array.from(sel.bases), freeIds: Array.from(sel.free), extraIds: Array.from(sel.extras) } });
       openCart();
     };
     $("cartFab").onclick = openCart;
