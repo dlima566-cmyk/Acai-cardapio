@@ -54,28 +54,28 @@
       "desc": "400 ml do creme de cupuaçu com granola e leite em pó",
       "emoji": "🍋",
       "id": "copo-cupuacu",
-      "name": "Copo de cupuaçu",
+      "name": "Creme de cupuaçu",
       "price": 16.9
     },
     {
       "desc": "400 ml de creme de ninho, morango e leite condensado",
       "emoji": "🍓",
       "id": "copo-ninho-morango",
-      "name": "Copo ninho com morango",
+      "name": "Creme de ninho com morango",
       "price": 18.9
     },
     {
       "desc": "400 ml de creme de maracujá com coco ralado",
       "emoji": "🥭",
       "id": "copo-maracuja",
-      "name": "Copo de maracujá",
+      "name": "Creme de maracujá",
       "price": 16.9
     },
     {
       "desc": "400 ml de creme de paçoca com amendoim e leite em pó",
       "emoji": "🥜",
       "id": "copo-pacoca",
-      "name": "Copo de paçoca",
+      "name": "Creme de paçoca",
       "price": 17.9
     }
   ],
@@ -214,6 +214,6 @@
     }
   ],
   "storeName": "Açaí & Cremes da Casa",
-  "tagline": "Monte seu copo do seu jeito: açaí, cremes e acompanhamentos no ponto certo.",
+  "tagline": "Monte seu açaí do seu jeito: açaí, cremes e acompanhamentos no ponto certo.",
   "whatsapp": "5584991522548"
 }

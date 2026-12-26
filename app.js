@@ -7,7 +7,7 @@ const REPO = { owner: "dlima566-cmyk", repo: "Acai-cardapio", branch: "main", pa
 
 const DEFAULT_CONFIG = {
   storeName: "Açaí & Cremes da Casa",
-  tagline: "Monte seu copo do seu jeito: açaí, cremes e acompanhamentos no ponto certo.",
+  tagline: "Monte seu açaí do seu jeito: açaí, cremes e acompanhamentos no ponto certo.",
   whatsapp: "5500000000000",
   deliveryFee: 5, freeDeliveryAbove: 50,
   hours: "Todos os dias, das 14h às 22h",
@@ -201,7 +201,7 @@ if (typeof document !== "undefined") {
     });
 
     const baseNames = names(cfg.bases, sel.bases);
-    $("cupTitle").textContent = "Copo " + s.label + (n ? " · " + tierLabel(n) : "");
+    $("cupTitle").textContent = "Açaí " + s.label + (n ? " · " + tierLabel(n) : "");
     $("cupDesc").textContent = n === 0 ? "Escolha pelo menos 1 base pra começar."
       : baseNames.join(" + ") +
         (sel.free.size ? " · grátis: " + names(cfg.freeToppings, sel.free).join(", ") : "") +
@@ -278,7 +278,7 @@ if (typeof document !== "undefined") {
     $("cartFabCount").textContent = count;
     $("cartFabTotal").textContent = money(sub);
     $("cartItems").innerHTML = cart.length === 0
-      ? '<p class="muted">Seu carrinho está vazio. Monte um copo ou escolha um creme da casa! 🍧</p>'
+      ? '<p class="muted">Seu carrinho está vazio. Monte um açaí ou escolha um creme da casa! 🍧</p>'
       : cart.map((i, idx) =>
         '<div class="cart-item"><div class="grow"><strong>' + esc(i.title) + '</strong><div class="desc">' + esc(i.desc) + '</div><div>' + money(i.price * i.qty) + '</div></div>' +
         '<div class="qty"><button type="button" data-dec="' + idx + '" aria-label="Diminuir">−</button><strong>' + i.qty + '</strong><button type="button" data-inc="' + idx + '" aria-label="Aumentar">+</button></div></div>').join("");
@@ -407,7 +407,7 @@ if (typeof document !== "undefined") {
           '<div class="owner-row"><label>Bairro<input type="text" data-path="neighborhoods.' + i + '.name" value="' + esc(n.name) + '"></label>' +
           '<label>Taxa (R$)<input type="number" min="0" step="0.10" data-path="neighborhoods.' + i + '.fee" value="' + n.fee + '"></label></div>').join("") +
       "</div></div>" +
-      "<div><h3>Tamanhos do copo (preços por faixa de bases)</h3><div class=\"owner-grid\">" +
+      "<div><h3>Tamanhos do açaí (preços por faixa de bases)</h3><div class=\"owner-grid\">" +
         d.sizes.map((s, i) =>
           '<div class="owner-row"><label>Tamanho<input type="text" data-path="sizes.' + i + '.label" value="' + esc(s.label) + '"></label>' +
           '<label>Até 3 bases (R$)<input type="number" min="0" step="0.10" data-path="sizes.' + i + '.upToThree" value="' + s.upToThree + '"></label></div>' +
@@ -477,7 +477,7 @@ if (typeof document !== "undefined") {
       const descParts = [names(cfg.bases, sel.bases).join(" + ")];
       if (sel.free.size) descParts.push("grátis: " + names(cfg.freeToppings, sel.free).join(", "));
       if (sel.extras.size) descParts.push("adicionais: " + names(cfg.extras, sel.extras).join(", "));
-      addToCart({ title: "Copo " + s.label + " (" + tierLabel(sel.bases.size).toLowerCase() + ")", desc: descParts.join(" · "), price: cupPrice() });
+      addToCart({ title: "Açaí " + s.label + " (" + tierLabel(sel.bases.size).toLowerCase() + ")", desc: descParts.join(" · "), price: cupPrice() });
       openCart();
     };
     $("cartFab").onclick = openCart;
